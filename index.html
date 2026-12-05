@@ -7,10 +7,11 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2c3e50">
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', 'Nirmala UI', 'Mangal', Arial, sans-serif; }
   body { background:#f0f2f5; color:#333; padding-bottom:30px; }
   .header { background:#2c3e50; color:white; padding:20px; text-align:center; }
   .header h1 { font-size:22px; }
+  .lang-select { width:auto; margin:10px 0 0; padding:6px 12px; border-radius:6px; border:none; font-size:14px; }
   .balance-card { background:white; margin:15px; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center; }
   .balance-amount { font-size:32px; font-weight:bold; margin:10px 0; }
   .positive { color:#27ae60; }
@@ -28,6 +29,11 @@
   .type-btn.active-expense { background:#e74c3c; color:white; border-color:#e74c3c; }
   button.submit-btn { background:#2c3e50; color:white; border:none; padding:14px; border-radius:8px; width:100%; font-size:16px; cursor:pointer; }
   button.submit-btn:hover { background:#1a252f; }
+  button.secondary-btn { background:#16a085; }
+  button.secondary-btn:hover { background:#0e6655; }
+  button.warn-btn { background:#8e44ad; }
+  button.warn-btn:hover { background:#6c3483; }
+  .backup-note { font-size:12px; color:#777; margin-top:12px; text-align:center; }
   .filter-card { background:white; margin:15px; padding:15px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
   .filter-row { display:flex; gap:10px; }
   .filter-row select { margin-bottom:0; }
@@ -47,53 +53,77 @@
   .trans-date { font-size:12px; color:#999; margin-top:3px; }
   .trans-amount { font-size:16px; font-weight:bold; }
   .delete-btn { background:#e74c3c; color:white; border:none; padding:6px 10px; border-radius:6px; margin-left:10px; cursor:pointer; font-size:12px; }
+  .edit-btn { background:#3498db; color:white; border:none; padding:6px 10px; border-radius:6px; margin-left:10px; cursor:pointer; font-size:12px; }
   .empty-state { text-align:center; padding:40px 20px; color:#999; }
   .tab-bar { display:flex; background:white; margin:15px; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
   .tab { flex:1; text-align:center; padding:12px; cursor:pointer; font-weight:bold; color:#777; }
   .tab.active { background:#2c3e50; color:white; }
+
+  /* ===== LOCK SCREEN ===== */
+  #lockScreen { position:fixed; inset:0; background:#2c3e50; color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:1000; padding:20px; }
+  #lockScreen h2 { font-size:22px; margin-bottom:8px; }
+  #lockScreen p { font-size:14px; opacity:0.85; margin-bottom:20px; text-align:center; }
+  #pinInput { width:220px; text-align:center; font-size:28px; letter-spacing:12px; padding:12px; border-radius:10px; border:none; margin-bottom:12px; }
+  #lockBtn { background:#27ae60; color:white; border:none; padding:14px 40px; border-radius:8px; font-size:16px; cursor:pointer; }
+  #lockMsg { color:#ffb3b3; font-size:14px; min-height:20px; margin-top:12px; }
+  .hidden { display:none !important; }
 </style>
 </head>
 <body>
 
+<!-- LOCK SCREEN -->
+<div id="lockScreen" class="hidden">
+  <h2>🔐 BudgetBuddy</h2>
+  <p id="lockSubtitle">Enter your PIN</p>
+  <input type="password" id="pinInput" inputmode="numeric" maxlength="4" pattern="[0-9]*">
+  <button id="lockBtn" onclick="handlePin()">Unlock</button>
+  <div id="lockMsg"></div>
+</div>
+
 <div class="header">
   <h1>💰 BudgetBuddy</h1>
+  <select id="langSelect" class="lang-select" onchange="setLanguage(this.value)">
+    <option value="en">English</option>
+    <option value="hi">हिंदी</option>
+    <option value="mr">मराठी</option>
+  </select>
 </div>
 
 <div class="balance-card">
-  <div class="label" style="color:#777; font-size:14px;">Current Balance</div>
+  <div class="label" data-i18n="balance" style="color:#777; font-size:14px;">Current Balance</div>
   <div class="balance-amount" id="balanceDisplay">0</div>
   <div class="summary-row">
     <div class="summary-item">
-      <div class="label">Income</div>
+      <div class="label" data-i18n="income">Income</div>
       <div class="value positive" id="totalIncome">0</div>
     </div>
     <div class="summary-item">
-      <div class="label">Expense</div>
+      <div class="label" data-i18n="expense">Expense</div>
       <div class="value negative" id="totalExpense">0</div>
     </div>
   </div>
 </div>
 
 <div class="tab-bar">
-  <div class="tab active" id="tabAdd" onclick="switchTab('add')">➕ Add</div>
-  <div class="tab" id="tabReport" onclick="switchTab('report')">📊 Report</div>
-  <div class="tab" id="tabHistory" onclick="switchTab('history')">📜 History</div>
+  <div class="tab active" id="tabAdd" data-i18n="add" onclick="switchTab('add')">➕ Add</div>
+  <div class="tab" id="tabReport" data-i18n="report" onclick="switchTab('report')">📊 Report</div>
+  <div class="tab" id="tabHistory" data-i18n="history" onclick="switchTab('history')">📜 History</div>
 </div>
 
 <div id="addTabContent">
   <div class="form-card">
-    <h3>Add Transaction</h3>
+    <h3 data-i18n="addTransaction">Add Transaction</h3>
     <div class="type-toggle">
-      <div class="type-btn active-income" id="incomeBtn" onclick="setType('Income')">➕ Income</div>
-      <div class="type-btn" id="expenseBtn" onclick="setType('Expense')">➖ Expense</div>
+      <div class="type-btn active-income" id="incomeBtn" data-i18n="incomeBtn" onclick="setType('Income')">➕ Income</div>
+      <div class="type-btn" id="expenseBtn" data-i18n="expenseBtn" onclick="setType('Expense')">➖ Expense</div>
     </div>
     <input type="date" id="dateInput">
     <select id="mainCategoryInput" onchange="updateSubCategories()"></select>
     <select id="subCategoryInput"></select>
-    <input type="number" id="amountInput" placeholder="Amount" step="0.01">
-    <input type="text" id="notesInput" placeholder="Notes (optional)">
-    <input type="text" id="personInput" placeholder="Person name (optional)">
-    <button class="submit-btn" onclick="addTransaction()">Save Transaction</button>
+    <input type="number" id="amountInput" data-i18n-ph="amount" placeholder="Amount" step="0.01">
+    <input type="text" id="notesInput" data-i18n-ph="notes" placeholder="Notes (optional)">
+    <input type="text" id="personInput" data-i18n-ph="person" placeholder="Person name (optional)">
+    <button class="submit-btn" id="saveBtn" onclick="addTransaction()">Save Transaction</button>
   </div>
 </div>
 
@@ -102,25 +132,135 @@
     <div class="filter-row">
       <select id="monthFilter" onchange="renderReport()"></select>
       <select id="typeFilter" onchange="renderReport()">
-        <option value="Expense">Expense Breakdown</option>
-        <option value="Income">Income Breakdown</option>
+        <option value="Expense" data-i18n="expenseBreakdown">Expense Breakdown</option>
+        <option value="Income" data-i18n="incomeBreakdown">Income Breakdown</option>
       </select>
     </div>
   </div>
   <div class="category-summary">
-    <h3>Category-wise Breakdown</h3>
+    <h3 data-i18n="categoryBreakdown">Category-wise Breakdown</h3>
     <div id="categoryBreakdown"></div>
   </div>
 </div>
 
 <div id="historyTabContent" style="display:none;">
   <div class="transactions">
-    <h3>All Transactions</h3>
+    <h3 data-i18n="allTransactions">All Transactions</h3>
     <div id="transactionList"></div>
+  </div>
+
+  <div class="form-card">
+    <h3 data-i18n="backupTitle">Backup & Export</h3>
+    <button class="submit-btn secondary-btn" onclick="exportCSV()" data-i18n="exportCsv">📄 Export to Excel (CSV)</button>
+    <div style="height:10px;"></div>
+    <button class="submit-btn" onclick="backupJSON()" data-i18n="backupBtn">💾 Backup Data</button>
+    <div style="height:10px;"></div>
+    <button class="submit-btn warn-btn" onclick="document.getElementById('restoreFile').click()" data-i18n="restoreBtn">📂 Restore from Backup</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none;" onchange="restoreJSON(event)">
+    <div class="backup-note" data-i18n="backupNote">Keep backup files safe. Restore replaces the current data on this device.</div>
   </div>
 </div>
 
 <script>
+  // ========== LANGUAGE TEXT ==========
+  const UI = {
+    en: {
+      balance: 'Current Balance', income: 'Income', expense: 'Expense',
+      add: '➕ Add', report: '📊 Report', history: '📜 History',
+      addTransaction: 'Add Transaction', incomeBtn: '➕ Income', expenseBtn: '➖ Expense',
+      amount: 'Amount', notes: 'Notes (optional)', person: 'Person name (optional)',
+      save: 'Save Transaction', update: 'Update Transaction',
+      categoryBreakdown: 'Category-wise Breakdown', expenseBreakdown: 'Expense Breakdown', incomeBreakdown: 'Income Breakdown',
+      allTime: 'All Time', allTransactions: 'All Transactions',
+      noTransactions: 'No transactions yet. Add your first one! 👆', noData: 'No data for this selection',
+      invalid: 'Please enter a valid date and amount!', saved: 'Transaction saved successfully!',
+      updated: 'Transaction updated successfully!', confirmDelete: 'Delete this transaction?',
+      lockSubtitleSet: 'Create a 4-digit PIN to protect your data',
+      lockSubtitleEnter: 'Enter your 4-digit PIN',
+      lockSubtitleConfirm: 'Re-enter the PIN to confirm',
+      unlock: 'Unlock', next: 'Next', pinBad: 'PIN must be exactly 4 digits',
+      pinMismatch: 'PINs did not match. Try again.', pinWrong: 'Wrong PIN. Try again.',
+      backupTitle: 'Backup & Export', exportCsv: '📄 Export to Excel (CSV)', backupBtn: '💾 Backup Data',
+      restoreBtn: '📂 Restore from Backup',
+      backupNote: 'Keep backup files safe. Restore replaces the current data on this device.',
+      backupDone: 'Backup file downloaded. Keep it safe!',
+      restoreConfirm: 'Restoring will REPLACE all current data on this device. Continue?',
+      restoreDone: 'Data restored successfully!',
+      restoreBad: 'This file is not a valid BudgetBuddy backup.'
+    },
+    hi: {
+      balance: 'वर्तमान शेष', income: 'आय', expense: 'खर्च',
+      add: '➕ जोड़ें', report: '📊 रिपोर्ट', history: '📜 इतिहास',
+      addTransaction: 'लेन-देन जोड़ें', incomeBtn: '➕ आय', expenseBtn: '➖ खर्च',
+      amount: 'राशि', notes: 'टिप्पणी (वैकल्पिक)', person: 'व्यक्ति का नाम (वैकल्पिक)',
+      save: 'सेव करें', update: 'अपडेट करें',
+      categoryBreakdown: 'श्रेणी-वार विवरण', expenseBreakdown: 'खर्च का विवरण', incomeBreakdown: 'आय का विवरण',
+      allTime: 'सभी समय', allTransactions: 'सभी लेन-देन',
+      noTransactions: 'अभी कोई लेन-देन नहीं। पहला ऊपर जोड़ें! 👆', noData: 'इस चयन के लिए कोई डेटा नहीं',
+      invalid: 'कृपया सही तारीख और राशि डालें!', saved: 'लेन-देन सफलतापूर्वक सेव हुआ!',
+      updated: 'लेन-देन सफलतापूर्वक अपडेट हुआ!', confirmDelete: 'यह लेन-देन हटाएं?',
+      lockSubtitleSet: 'अपने डेटा की सुरक्षा के लिए 4 अंकों का PIN बनाएं',
+      lockSubtitleEnter: 'अपना 4 अंकों का PIN डालें',
+      lockSubtitleConfirm: 'पुष्टि के लिए PIN फिर से डालें',
+      unlock: 'खोलें', next: 'आगे', pinBad: 'PIN ठीक 4 अंकों का होना चाहिए',
+      pinMismatch: 'PIN मेल नहीं खाए। फिर से कोशिश करें।', pinWrong: 'गलत PIN। फिर से कोशिश करें।',
+      backupTitle: 'बैकअप व निर्यात', exportCsv: '📄 एक्सेल में निर्यात करें (CSV)', backupBtn: '💾 डेटा का बैकअप लें',
+      restoreBtn: '📂 बैकअप से पुनर्स्थापित करें',
+      backupNote: 'बैकअप फ़ाइल सुरक्षित रखें। पुनर्स्थापित करने से इस डिवाइस का मौजूदा डेटा बदल जाएगा।',
+      backupDone: 'बैकअप फ़ाइल डाउनलोड हो गई। इसे सुरक्षित रखें!',
+      restoreConfirm: 'पुनर्स्थापित करने से इस डिवाइस का सारा मौजूदा डेटा बदल जाएगा। जारी रखें?',
+      restoreDone: 'डेटा सफलतापूर्वक पुनर्स्थापित हुआ!',
+      restoreBad: 'यह फ़ाइल वैध BudgetBuddy बैकअप नहीं है।'
+    },
+    mr: {
+      balance: 'सध्याची शिल्लक', income: 'उत्पन्न', expense: 'खर्च',
+      add: '➕ जोडा', report: '📊 अहवाल', history: '📜 इतिहास',
+      addTransaction: 'व्यवहार जोडा', incomeBtn: '➕ उत्पन्न', expenseBtn: '➖ खर्च',
+      amount: 'रक्कम', notes: 'नोंद (ऐच्छिक)', person: 'व्यक्तीचे नाव (ऐच्छिक)',
+      save: 'जतन करा', update: 'अपडेट करा',
+      categoryBreakdown: 'वर्गवार तपशील', expenseBreakdown: 'खर्चाचा तपशील', incomeBreakdown: 'उत्पन्नाचा तपशील',
+      allTime: 'सर्व काळ', allTransactions: 'सर्व व्यवहार',
+      noTransactions: 'अजून कोणताही व्यवहार नाही. पहिला वर जोडा! 👆', noData: 'या निवडीसाठी माहिती नाही',
+      invalid: 'कृपया योग्य तारीख आणि रक्कम टाका!', saved: 'व्यवहार यशस्वीरित्या जतन झाला!',
+      updated: 'व्यवहार यशस्वीरित्या अपडेट झाला!', confirmDelete: 'हा व्यवहार हटवायचा?',
+      lockSubtitleSet: 'तुमची माहिती सुरक्षित करण्यासाठी 4 अंकी PIN तयार करा',
+      lockSubtitleEnter: 'तुमचा 4 अंकी PIN टाका',
+      lockSubtitleConfirm: 'खात्रीसाठी PIN पुन्हा टाका',
+      unlock: 'उघडा', next: 'पुढे', pinBad: 'PIN अगदी 4 अंकी असावा',
+      pinMismatch: 'PIN जुळले नाहीत. पुन्हा प्रयत्न करा.', pinWrong: 'चुकीचा PIN. पुन्हा प्रयत्न करा.',
+      backupTitle: 'बॅकअप व निर्यात', exportCsv: '📄 एक्सेलमध्ये निर्यात करा (CSV)', backupBtn: '💾 माहितीचा बॅकअप घ्या',
+      restoreBtn: '📂 बॅकअपमधून पुनर्संचयित करा',
+      backupNote: 'बॅकअप फाईल सुरक्षित ठेवा. पुनर्संचयित केल्यास या उपकरणावरील सध्याची माहिती बदलेल.',
+      backupDone: 'बॅकअप फाईल डाउनलोड झाली. ती सुरक्षित ठेवा!',
+      restoreConfirm: 'पुनर्संचयित केल्यास या उपकरणावरील सर्व माहिती बदलेल. सुरू ठेवायचे?',
+      restoreDone: 'माहिती यशस्वीरित्या पुनर्संचयित झाली!',
+      restoreBad: 'ही फाईल वैध BudgetBuddy बॅकअप नाही.'
+    }
+  };
+
+  const CAT_NAMES = {
+    hi: {
+      "Housing & Household": "घर व घरेलू खर्च", "Utilities & Bills": "बिजली व बिल",
+      "Food & Groceries": "खाना व किराना", "Transportation": "परिवहन",
+      "Debt & EMIs": "कर्ज व ईएमआई", "Insurance & Healthcare": "बीमा व स्वास्थ्य",
+      "Personal & Lifestyle": "निजी व जीवनशैली", "Family & Dependents": "परिवार व आश्रित",
+      "Salary Deductions & Taxes": "वेतन कटौती व कर", "Business & Staff Expenses": "व्यापार व स्टाफ खर्च",
+      "Irregular & Emergency": "अनियमित व आपात", "Other": "अन्य",
+      "Salary Income": "वेतन आय", "Business Income": "व्यापार आय",
+      "Investment Income": "निवेश आय", "Other Income": "अन्य आय"
+    },
+    mr: {
+      "Housing & Household": "घर व घरखर्च", "Utilities & Bills": "वीज व बिले",
+      "Food & Groceries": "जेवण व किराणा", "Transportation": "वाहतूक",
+      "Debt & EMIs": "कर्ज व ईएमआय", "Insurance & Healthcare": "विमा व आरोग्य",
+      "Personal & Lifestyle": "वैयक्तिक व जीवनशैली", "Family & Dependents": "कुटुंब व अवलंबित",
+      "Salary Deductions & Taxes": "पगार कपात व कर", "Business & Staff Expenses": "व्यवसाय व कर्मचारी खर्च",
+      "Irregular & Emergency": "अनियमित व आपत्कालीन", "Other": "इतर",
+      "Salary Income": "पगार उत्पन्न", "Business Income": "व्यवसाय उत्पन्न",
+      "Investment Income": "गुंतवणूक उत्पन्न", "Other Income": "इतर उत्पन्न"
+    }
+  };
+
   const expenseCategories = {
     "Housing & Household": ["House Rent / Home Loan EMI", "Society Maintenance", "Domestic Help / Maid", "Property Tax", "Home Repairs"],
     "Utilities & Bills": ["Electricity", "Water", "LPG / Piped Gas", "Broadband / WiFi", "Mobile Recharge", "DTH / OTT Subscriptions"],
@@ -143,24 +283,182 @@
     "Other Income": ["Gift Received", "Refund", "Miscellaneous Income"]
   };
 
+  // ========== STATE ==========
+  let lang = localStorage.getItem('lang') || 'en';
   let currentType = 'Income';
+  let editingId = null;
   let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
 
-  document.getElementById('dateInput').valueAsDate = new Date();
-
-  function populateMainCategories() {
-    const data = currentType === 'Income' ? incomeCategories : expenseCategories;
-    const mainSelect = document.getElementById('mainCategoryInput');
-    mainSelect.innerHTML = Object.keys(data).map(cat => '<option value="' + cat + '">' + cat + '</option>').join('');
-    updateSubCategories();
+  // ========== HELPERS ==========
+  function t(key) {
+    return (UI[lang] && UI[lang][key]) || UI.en[key] || key;
+  }
+  function catName(key) {
+    return (CAT_NAMES[lang] && CAT_NAMES[lang][key]) || key;
+  }
+  function getData() {
+    return currentType === 'Income' ? incomeCategories : expenseCategories;
+  }
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function todayStr() {
+    return new Date().toISOString().slice(0, 10);
   }
 
-  function updateSubCategories() {
-    const data = currentType === 'Income' ? incomeCategories : expenseCategories;
+  // ========== SECURITY: PIN + AUTO-LOCK ==========
+  const LOCK_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
+  let lockTimer = null;
+  let pinStep = 'enter';
+  let firstPin = '';
+
+  function hasPin() {
+    return !!localStorage.getItem('appPin');
+  }
+
+  function showLock() {
+    document.getElementById('lockScreen').classList.remove('hidden');
+    document.getElementById('pinInput').value = '';
+    document.getElementById('lockMsg').textContent = '';
+    if (!hasPin()) {
+      pinStep = 'create';
+      firstPin = '';
+      document.getElementById('lockSubtitle').textContent = t('lockSubtitleSet');
+      document.getElementById('lockBtn').textContent = t('next');
+    } else {
+      pinStep = 'enter';
+      document.getElementById('lockSubtitle').textContent = t('lockSubtitleEnter');
+      document.getElementById('lockBtn').textContent = t('unlock');
+    }
+    setTimeout(() => document.getElementById('pinInput').focus(), 100);
+  }
+
+  function hideLock() {
+    document.getElementById('lockScreen').classList.add('hidden');
+    document.getElementById('pinInput').value = '';
+    resetLockTimer();
+  }
+
+  function resetLockTimer() {
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(() => {
+      if (hasPin()) showLock();
+    }, LOCK_TIMEOUT_MS);
+  }
+
+  function handlePin() {
+    const pin = document.getElementById('pinInput').value.trim();
+    const msg = document.getElementById('lockMsg');
+
+    if (!/^\d{4}$/.test(pin)) {
+      msg.textContent = t('pinBad');
+      return;
+    }
+
+    if (pinStep === 'create') {
+      firstPin = pin;
+      pinStep = 'confirm';
+      document.getElementById('pinInput').value = '';
+      document.getElementById('lockSubtitle').textContent = t('lockSubtitleConfirm');
+      msg.textContent = '';
+    } else if (pinStep === 'confirm') {
+      if (pin === firstPin) {
+        localStorage.setItem('appPin', btoa(pin));
+        hideLock();
+      } else {
+        msg.textContent = t('pinMismatch');
+        pinStep = 'create';
+        firstPin = '';
+        document.getElementById('pinInput').value = '';
+        document.getElementById('lockSubtitle').textContent = t('lockSubtitleSet');
+      }
+    } else {
+      if (btoa(pin) === localStorage.getItem('appPin')) {
+        hideLock();
+      } else {
+        msg.textContent = t('pinWrong');
+        document.getElementById('pinInput').value = '';
+      }
+    }
+  }
+
+  ['click', 'touchstart', 'keydown'].forEach(evt => {
+    document.addEventListener(evt, () => {
+      if (!document.getElementById('lockScreen').classList.contains('hidden')) return;
+      resetLockTimer();
+    }, true);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && hasPin()) showLock();
+  });
+
+  document.getElementById('pinInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handlePin();
+  });
+
+  // ========== LANGUAGE ==========
+  function setLanguage(newLang) {
+    lang = newLang;
+    localStorage.setItem('lang', lang);
+    applyLanguage();
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = lang;
+    document.getElementById('langSelect').value = lang;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      el.textContent = t(el.getAttribute('data-i18n'));
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+      el.placeholder = t(el.getAttribute('data-i18n-ph'));
+    });
+
+    populateMainCategories();
+    updateSaveButton();
+    renderAll();
+
+    if (document.getElementById('reportTabContent').style.display !== 'none') {
+      populateMonthFilter();
+      renderReport();
+    }
+
+    if (!document.getElementById('lockScreen').classList.contains('hidden')) {
+      showLock();
+    }
+  }
+
+  function updateSaveButton() {
+    document.getElementById('saveBtn').textContent = editingId ? t('update') : t('save');
+  }
+
+  // ========== FORM ==========
+  function populateMainCategories() {
+    const data = getData();
+    const mainSelect = document.getElementById('mainCategoryInput');
+    const prevMain = mainSelect.value;
+    const prevSub = document.getElementById('subCategoryInput').value;
+
+    mainSelect.innerHTML = Object.keys(data)
+      .map(cat => '<option value="' + cat + '">' + catName(cat) + '</option>')
+      .join('');
+
+    if (prevMain && data[prevMain]) mainSelect.value = prevMain;
+    updateSubCategories(prevSub);
+  }
+
+  function updateSubCategories(preferred) {
+    const data = getData();
     const mainCat = document.getElementById('mainCategoryInput').value;
     const subSelect = document.getElementById('subCategoryInput');
     const items = data[mainCat] || [];
-    subSelect.innerHTML = items.map(item => '<option value="' + item + '">' + item + '</option>').join('');
+
+    subSelect.innerHTML = items
+      .map(item => '<option value="' + item + '">' + item + '</option>')
+      .join('');
+
+    if (preferred && items.includes(preferred)) subSelect.value = preferred;
   }
 
   function setType(type) {
@@ -185,79 +483,69 @@
     }
   }
 
+  // ========== ADD / EDIT / DELETE ==========
   function addTransaction() {
-  const date = document.getElementById('dateInput').value;
-  const mainCategory = document.getElementById('mainCategoryInput').value;
-  const subCategory = document.getElementById('subCategoryInput').value;
-  const amount = parseFloat(document.getElementById('amountInput').value);
-  const notes = document.getElementById('notesInput').value;
-  const person = document.getElementById('personInput').value || 'Me';
+    const date = document.getElementById('dateInput').value;
+    const mainCategory = document.getElementById('mainCategoryInput').value;
+    const subCategory = document.getElementById('subCategoryInput').value;
+    const amount = parseFloat(document.getElementById('amountInput').value);
+    const notes = document.getElementById('notesInput').value;
+    const person = document.getElementById('personInput').value || 'Me';
 
-  if (!date || !amount || amount <= 0) {
-    alert('Please enter a valid date and amount!');
-    return;
-  }
-
-  if (editingId) {
-    const index = transactions.findIndex(t => t.id === editingId);
-    if (index !== -1) {
-      transactions[index] = {
-        id: editingId,
-        date: date,
-        type: currentType,
-        mainCategory: mainCategory,
-        subCategory: subCategory,
-        amount: amount,
-        notes: notes,
-        person: person
-      };
+    if (!date || !amount || amount <= 0) {
+      alert(t('invalid'));
+      return;
     }
-    editingId = null;
-    document.querySelector('.submit-btn').textContent = 'Save Transaction';
-    alert('Transaction updated successfully!');
-  } else {
-    const transaction = {
-      id: Date.now(),
-      date: date,
-      type: currentType,
-      mainCategory: mainCategory,
-      subCategory: subCategory,
-      amount: amount,
-      notes: notes,
-      person: person
-    };
-    transactions.unshift(transaction);
-    alert('Transaction saved successfully!');
+
+    if (editingId) {
+      const index = transactions.findIndex(x => x.id === editingId);
+      if (index !== -1) {
+        transactions[index] = {
+          id: editingId, date: date, type: currentType,
+          mainCategory: mainCategory, subCategory: subCategory,
+          amount: amount, notes: notes, person: person
+        };
+      }
+      editingId = null;
+      updateSaveButton();
+      alert(t('updated'));
+    } else {
+      transactions.unshift({
+        id: Date.now(), date: date, type: currentType,
+        mainCategory: mainCategory, subCategory: subCategory,
+        amount: amount, notes: notes, person: person
+      });
+      alert(t('saved'));
+    }
+
+    saveAndRender();
+    document.getElementById('amountInput').value = '';
+    document.getElementById('notesInput').value = '';
   }
 
-  saveAndRender();
-  document.getElementById('amountInput').value = '';
-  document.getElementById('notesInput').value = '';
-}
+  function editTransaction(id) {
+    const tx = transactions.find(x => x.id === id);
+    if (!tx) return;
 
-let editingId = null;
+    editingId = id;
+    setType(tx.type);
+    document.getElementById('dateInput').value = tx.date;
+    document.getElementById('mainCategoryInput').value = tx.mainCategory;
+    updateSubCategories();
+    document.getElementById('subCategoryInput').value = tx.subCategory;
+    document.getElementById('amountInput').value = tx.amount;
+    document.getElementById('notesInput').value = tx.notes;
+    document.getElementById('personInput').value = tx.person;
 
-function editTransaction(id) {
-  const t = transactions.find(tx => tx.id === id);
-  if (!t) return;
-
-  editingId = id;
-  setType(t.type);
-  document.getElementById('dateInput').value = t.date;
-  document.getElementById('mainCategoryInput').value = t.mainCategory;
-  updateSubCategories();
-  document.getElementById('subCategoryInput').value = t.subCategory;
-  document.getElementById('amountInput').value = t.amount;
-  document.getElementById('notesInput').value = t.notes;
-  document.getElementById('personInput').value = t.person;
-
-  switchTab('add');
-  document.querySelector('.submit-btn').textContent = 'Update Transaction';
-}
+    updateSaveButton();
+    switchTab('add');
+  }
 
   function deleteTransaction(id) {
-    if (confirm('Delete this transaction?')) {
-      transactions = transactions.filter(t => t.id !== id);
+    if (confirm(t('confirmDelete'))) {
+      transactions = transactions.filter(x => x.id !== id);
+      if (editingId === id) editingId = null;
+      updateSaveButton();
       saveAndRender();
     }
   }
@@ -267,16 +555,109 @@ function editTransaction(id) {
     renderAll();
   }
 
+  // ========== BACKUP / EXPORT / RESTORE ==========
+  function downloadFile(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function csvEscape(value) {
+    return '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  }
+
+  // Excel-friendly CSV (with BOM so Hindi/Marathi text displays correctly)
+  function exportCSV() {
+    if (transactions.length === 0) {
+      alert(t('noTransactions'));
+      return;
+    }
+    const header = ['Date', 'Type', 'Category', 'Sub Category', 'Amount', 'Notes', 'Person'];
+    const rows = transactions
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map(tx => [tx.date, tx.type, tx.mainCategory, tx.subCategory, tx.amount.toFixed(2), tx.notes, tx.person]);
+
+    const csv = '\uFEFF' + [header, ...rows]
+      .map(row => row.map(csvEscape).join(','))
+      .join('\r\n');
+
+    downloadFile(csv, 'BudgetBuddy_' + todayStr() + '.csv', 'text/csv;charset=utf-8');
+  }
+
+  function backupJSON() {
+    const data = {
+      app: 'BudgetBuddy',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      transactions: transactions
+    };
+    downloadFile(JSON.stringify(data, null, 2), 'BudgetBuddy_backup_' + todayStr() + '.json', 'application/json');
+    alert(t('backupDone'));
+  }
+
+  function isValidTx(tx) {
+    return tx && typeof tx === 'object' &&
+      typeof tx.date === 'string' &&
+      (tx.type === 'Income' || tx.type === 'Expense') &&
+      typeof tx.mainCategory === 'string' &&
+      typeof tx.amount === 'number' && tx.amount > 0;
+  }
+
+  function restoreJSON(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        const list = Array.isArray(data) ? data : data.transactions;
+        if (!Array.isArray(list) || !list.every(isValidTx)) throw new Error('invalid');
+
+        if (!confirm(t('restoreConfirm'))) return;
+
+        transactions = list.map(tx => ({
+          id: tx.id || Date.now() + Math.random(),
+          date: tx.date,
+          type: tx.type,
+          mainCategory: tx.mainCategory,
+          subCategory: tx.subCategory || '',
+          amount: tx.amount,
+          notes: tx.notes || '',
+          person: tx.person || 'Me'
+        }));
+
+        editingId = null;
+        updateSaveButton();
+        saveAndRender();
+        alert(t('restoreDone'));
+      } catch (err) {
+        alert(t('restoreBad'));
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ========== RENDERING ==========
   function renderAll() {
     let totalIncome = 0, totalExpense = 0;
-    transactions.forEach(t => {
-      if (t.type === 'Income') totalIncome += t.amount;
-      else totalExpense += t.amount;
+    transactions.forEach(tx => {
+      if (tx.type === 'Income') totalIncome += tx.amount;
+      else totalExpense += tx.amount;
     });
 
     const balance = totalIncome - totalExpense;
-    document.getElementById('balanceDisplay').textContent = balance.toFixed(2);
-    document.getElementById('balanceDisplay').className = 'balance-amount ' + (balance >= 0 ? 'positive' : 'negative');
+    const balEl = document.getElementById('balanceDisplay');
+    balEl.textContent = balance.toFixed(2);
+    balEl.className = 'balance-amount ' + (balance >= 0 ? 'positive' : 'negative');
     document.getElementById('totalIncome').textContent = totalIncome.toFixed(2);
     document.getElementById('totalExpense').textContent = totalExpense.toFixed(2);
 
@@ -286,58 +667,62 @@ function editTransaction(id) {
   function renderHistory() {
     const list = document.getElementById('transactionList');
     if (transactions.length === 0) {
-      list.innerHTML = '<div class="empty-state">No transactions yet. Add your first one! 👆</div>';
+      list.innerHTML = '<div class="empty-state">' + t('noTransactions') + '</div>';
       return;
     }
 
-    list.innerHTML = transactions.map(t => `
+    list.innerHTML = transactions.map(tx => `
       <div class="transaction-item">
         <div class="trans-left">
-          <div class="trans-category">${t.mainCategory}</div>
-          <div class="trans-subcategory">${t.subCategory} ${t.person !== 'Me' ? '• ' + t.person : ''}</div>
-          <div class="trans-notes">${t.notes || ''}</div>
-          <div class="trans-date">${t.date}</div>
+          <div class="trans-category">${catName(tx.mainCategory)}</div>
+          <div class="trans-subcategory">${esc(tx.subCategory)} ${tx.person !== 'Me' ? '• ' + esc(tx.person) : ''}</div>
+          <div class="trans-notes">${esc(tx.notes)}</div>
+          <div class="trans-date">${tx.date}</div>
         </div>
         <div style="display:flex; align-items:center;">
-          <div class="trans-amount ${t.type === 'Income' ? 'positive' : 'negative'}">
-            ${t.type === 'Income' ? '+' : '-'}${t.amount.toFixed(2)}
+          <div class="trans-amount ${tx.type === 'Income' ? 'positive' : 'negative'}">
+            ${tx.type === 'Income' ? '+' : '-'}${tx.amount.toFixed(2)}
           </div>
-          <button class="delete-btn" onclick="editTransaction(${t.id})" style="background:#3498db;">✏️</button>
-<button class="delete-btn" onclick="deleteTransaction(${t.id})">✕</button>
+          <button class="edit-btn" onclick="editTransaction(${tx.id})">✏️</button>
+          <button class="delete-btn" onclick="deleteTransaction(${tx.id})">✕</button>
         </div>
       </div>
     `).join('');
   }
 
   function populateMonthFilter() {
-    const monthSet = new Set(transactions.map(t => t.date.slice(0,7)));
     const monthFilter = document.getElementById('monthFilter');
+    const prev = monthFilter.value;
+    const monthSet = new Set(transactions.map(tx => tx.date.slice(0, 7)));
     const months = Array.from(monthSet).sort().reverse();
-    monthFilter.innerHTML = '<option value="all">All Time</option>' +
+
+    monthFilter.innerHTML = '<option value="all">' + t('allTime') + '</option>' +
       months.map(m => '<option value="' + m + '">' + m + '</option>').join('');
+
+    if (prev && (prev === 'all' || months.includes(prev))) monthFilter.value = prev;
   }
 
   function renderReport() {
     const selectedMonth = document.getElementById('monthFilter').value;
     const selectedType = document.getElementById('typeFilter').value;
 
-    let filtered = transactions.filter(t => t.type === selectedType);
+    let filtered = transactions.filter(tx => tx.type === selectedType);
     if (selectedMonth && selectedMonth !== 'all') {
-      filtered = filtered.filter(t => t.date.slice(0,7) === selectedMonth);
+      filtered = filtered.filter(tx => tx.date.slice(0, 7) === selectedMonth);
     }
 
     const categoryTotals = {};
     let grandTotal = 0;
-    filtered.forEach(t => {
-      categoryTotals[t.mainCategory] = (categoryTotals[t.mainCategory] || 0) + t.amount;
-      grandTotal += t.amount;
+    filtered.forEach(tx => {
+      categoryTotals[tx.mainCategory] = (categoryTotals[tx.mainCategory] || 0) + tx.amount;
+      grandTotal += tx.amount;
     });
 
     const breakdown = document.getElementById('categoryBreakdown');
-    const sortedCats = Object.entries(categoryTotals).sort((a,b) => b[1] - a[1]);
+    const sortedCats = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
 
     if (sortedCats.length === 0) {
-      breakdown.innerHTML = '<div class="empty-state">No data for this selection</div>';
+      breakdown.innerHTML = '<div class="empty-state">' + t('noData') + '</div>';
       return;
     }
 
@@ -346,7 +731,7 @@ function editTransaction(id) {
       return `
         <div class="cat-bar-item">
           <div class="cat-bar-header">
-            <span>${cat}</span>
+            <span>${catName(cat)}</span>
             <span><strong>${amt.toFixed(2)}</strong> (${pct}%)</span>
           </div>
           <div class="cat-bar-track">
@@ -357,8 +742,12 @@ function editTransaction(id) {
     }).join('');
   }
 
-  populateMainCategories();
-  renderAll();
+  // ========== START APP ==========
+  document.getElementById('dateInput').valueAsDate = new Date();
+  applyLanguage();
+  showLock();
+  resetLockTimer();
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js');
   }
@@ -366,5 +755,3 @@ function editTransaction(id) {
 
 </body>
 </html>
-
-
