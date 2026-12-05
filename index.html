@@ -186,18 +186,36 @@
   }
 
   function addTransaction() {
-    const date = document.getElementById('dateInput').value;
-    const mainCategory = document.getElementById('mainCategoryInput').value;
-    const subCategory = document.getElementById('subCategoryInput').value;
-    const amount = parseFloat(document.getElementById('amountInput').value);
-    const notes = document.getElementById('notesInput').value;
-    const person = document.getElementById('personInput').value || 'Me';
+  const date = document.getElementById('dateInput').value;
+  const mainCategory = document.getElementById('mainCategoryInput').value;
+  const subCategory = document.getElementById('subCategoryInput').value;
+  const amount = parseFloat(document.getElementById('amountInput').value);
+  const notes = document.getElementById('notesInput').value;
+  const person = document.getElementById('personInput').value || 'Me';
 
-    if (!date || !amount || amount <= 0) {
-      alert('Please enter a valid date and amount!');
-      return;
+  if (!date || !amount || amount <= 0) {
+    alert('Please enter a valid date and amount!');
+    return;
+  }
+
+  if (editingId) {
+    const index = transactions.findIndex(t => t.id === editingId);
+    if (index !== -1) {
+      transactions[index] = {
+        id: editingId,
+        date: date,
+        type: currentType,
+        mainCategory: mainCategory,
+        subCategory: subCategory,
+        amount: amount,
+        notes: notes,
+        person: person
+      };
     }
-
+    editingId = null;
+    document.querySelector('.submit-btn').textContent = 'Save Transaction';
+    alert('Transaction updated successfully!');
+  } else {
     const transaction = {
       id: Date.now(),
       date: date,
@@ -208,14 +226,34 @@
       notes: notes,
       person: person
     };
-
     transactions.unshift(transaction);
-    saveAndRender();
-
-    document.getElementById('amountInput').value = '';
-    document.getElementById('notesInput').value = '';
     alert('Transaction saved successfully!');
   }
+
+  saveAndRender();
+  document.getElementById('amountInput').value = '';
+  document.getElementById('notesInput').value = '';
+}
+
+let editingId = null;
+
+function editTransaction(id) {
+  const t = transactions.find(tx => tx.id === id);
+  if (!t) return;
+
+  editingId = id;
+  setType(t.type);
+  document.getElementById('dateInput').value = t.date;
+  document.getElementById('mainCategoryInput').value = t.mainCategory;
+  updateSubCategories();
+  document.getElementById('subCategoryInput').value = t.subCategory;
+  document.getElementById('amountInput').value = t.amount;
+  document.getElementById('notesInput').value = t.notes;
+  document.getElementById('personInput').value = t.person;
+
+  switchTab('add');
+  document.querySelector('.submit-btn').textContent = 'Update Transaction';
+}
 
   function deleteTransaction(id) {
     if (confirm('Delete this transaction?')) {
@@ -264,7 +302,8 @@
           <div class="trans-amount ${t.type === 'Income' ? 'positive' : 'negative'}">
             ${t.type === 'Income' ? '+' : '-'}${t.amount.toFixed(2)}
           </div>
-          <button class="delete-btn" onclick="deleteTransaction(${t.id})">✕</button>
+          <button class="delete-btn" onclick="editTransaction(${t.id})" style="background:#3498db;">✏️</button>
+<button class="delete-btn" onclick="deleteTransaction(${t.id})">✕</button>
         </div>
       </div>
     `).join('');
@@ -328,7 +367,4 @@
 </body>
 </html>
 
-</script>
 
-</body>
-</html>
