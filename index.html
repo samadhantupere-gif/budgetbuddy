@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BudgetBuddy</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2c3e50">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', Arial, sans-serif; }
   body { background:#f0f2f5; color:#333; padding-bottom:30px; }
@@ -318,6 +320,14 @@
 
   populateMainCategories();
   renderAll();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js');
+  }
+</script>
+
+</body>
+</html>
+
 </script>
 
 </body>
