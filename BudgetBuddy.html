@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BudgetBuddy</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background:#f0f2f5; color:#333; padding-bottom:30px; }
+  .header { background:#2c3e50; color:white; padding:20px; text-align:center; }
+  .header h1 { font-size:22px; }
+  .balance-card { background:white; margin:15px; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); text-align:center; }
+  .balance-amount { font-size:32px; font-weight:bold; margin:10px 0; }
+  .positive { color:#27ae60; }
+  .negative { color:#e74c3c; }
+  .summary-row { display:flex; justify-content:space-around; margin-top:15px; }
+  .summary-item { text-align:center; }
+  .summary-item .label { font-size:12px; color:#777; }
+  .summary-item .value { font-size:18px; font-weight:bold; }
+  .form-card { background:white; margin:15px; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  .form-card h3 { margin-bottom:15px; }
+  input, select, textarea { width:100%; padding:12px; margin-bottom:12px; border:1px solid #ddd; border-radius:8px; font-size:15px; background:white; }
+  .type-toggle { display:flex; gap:10px; margin-bottom:12px; }
+  .type-btn { flex:1; padding:12px; border:2px solid #ddd; border-radius:8px; text-align:center; cursor:pointer; background:white; font-weight:bold; }
+  .type-btn.active-income { background:#27ae60; color:white; border-color:#27ae60; }
+  .type-btn.active-expense { background:#e74c3c; color:white; border-color:#e74c3c; }
+  button.submit-btn { background:#2c3e50; color:white; border:none; padding:14px; border-radius:8px; width:100%; font-size:16px; cursor:pointer; }
+  button.submit-btn:hover { background:#1a252f; }
+  .filter-card { background:white; margin:15px; padding:15px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  .filter-row { display:flex; gap:10px; }
+  .filter-row select { margin-bottom:0; }
+  .category-summary { margin:15px; }
+  .category-summary h3 { margin-bottom:10px; }
+  .cat-bar-item { background:white; padding:12px 15px; border-radius:10px; margin-bottom:8px; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
+  .cat-bar-header { display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; }
+  .cat-bar-track { background:#eee; border-radius:5px; height:8px; overflow:hidden; }
+  .cat-bar-fill { background:#e74c3c; height:100%; border-radius:5px; }
+  .transactions { margin:15px; }
+  .transactions h3 { margin:15px 0 10px; }
+  .transaction-item { background:white; padding:15px; border-radius:10px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
+  .trans-left { flex:1; }
+  .trans-category { font-weight:bold; font-size:15px; }
+  .trans-subcategory { font-size:13px; color:#555; margin-top:2px; }
+  .trans-notes { font-size:13px; color:#777; margin-top:3px; }
+  .trans-date { font-size:12px; color:#999; margin-top:3px; }
+  .trans-amount { font-size:16px; font-weight:bold; }
+  .delete-btn { background:#e74c3c; color:white; border:none; padding:6px 10px; border-radius:6px; margin-left:10px; cursor:pointer; font-size:12px; }
+  .empty-state { text-align:center; padding:40px 20px; color:#999; }
+  .tab-bar { display:flex; background:white; margin:15px; border-radius:10px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.1); }
+  .tab { flex:1; text-align:center; padding:12px; cursor:pointer; font-weight:bold; color:#777; }
+  .tab.active { background:#2c3e50; color:white; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💰 BudgetBuddy</h1>
+</div>
+
+<div class="balance-card">
+  <div class="label" style="color:#777; font-size:14px;">Current Balance</div>
+  <div class="balance-amount" id="balanceDisplay">0</div>
+  <div class="summary-row">
+    <div class="summary-item">
+      <div class="label">Income</div>
+      <div class="value positive" id="totalIncome">0</div>
+    </div>
+    <div class="summary-item">
+      <div class="label">Expense</div>
+      <div class="value negative" id="totalExpense">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <div class="tab active" id="tabAdd" onclick="switchTab('add')">➕ Add</div>
+  <div class="tab" id="tabReport" onclick="switchTab('report')">📊 Report</div>
+  <div class="tab" id="tabHistory" onclick="switchTab('history')">📜 History</div>
+</div>
+
+<div id="addTabContent">
+  <div class="form-card">
+    <h3>Add Transaction</h3>
+    <div class="type-toggle">
+      <div class="type-btn active-income" id="incomeBtn" onclick="setType('Income')">➕ Income</div>
+      <div class="type-btn" id="expenseBtn" onclick="setType('Expense')">➖ Expense</div>
+    </div>
+    <input type="date" id="dateInput">
+    <select id="mainCategoryInput" onchange="updateSubCategories()"></select>
+    <select id="subCategoryInput"></select>
+    <input type="number" id="amountInput" placeholder="Amount" step="0.01">
+    <input type="text" id="notesInput" placeholder="Notes (optional)">
+    <input type="text" id="personInput" placeholder="Person name (optional)">
+    <button class="submit-btn" onclick="addTransaction()">Save Transaction</button>
+  </div>
+</div>
+
+<div id="reportTabContent" style="display:none;">
+  <div class="filter-card">
+    <div class="filter-row">
+      <select id="monthFilter" onchange="renderReport()"></select>
+      <select id="typeFilter" onchange="renderReport()">
+        <option value="Expense">Expense Breakdown</option>
+        <option value="Income">Income Breakdown</option>
+      </select>
+    </div>
+  </div>
+  <div class="category-summary">
+    <h3>Category-wise Breakdown</h3>
+    <div id="categoryBreakdown"></div>
+  </div>
+</div>
+
+<div id="historyTabContent" style="display:none;">
+  <div class="transactions">
+    <h3>All Transactions</h3>
+    <div id="transactionList"></div>
+  </div>
+</div>
+
+<script>
+  const expenseCategories = {
+    "Housing & Household": ["House Rent / Home Loan EMI", "Society Maintenance", "Domestic Help / Maid", "Property Tax", "Home Repairs"],
+    "Utilities & Bills": ["Electricity", "Water", "LPG / Piped Gas", "Broadband / WiFi", "Mobile Recharge", "DTH / OTT Subscriptions"],
+    "Food & Groceries": ["Groceries / Supermarket", "Vegetables / Fruits", "Milk", "Office Lunch", "Dining Out", "Food Delivery"],
+    "Transportation": ["Petrol / Diesel / EV Charging", "Public Transit", "Auto / Cab Rides", "Vehicle Servicing", "Parking / Tolls"],
+    "Debt & EMIs": ["Car / Bike Loan EMI", "Personal Loan EMI", "Education Loan EMI", "Credit Card Bill", "BNPL Payment"],
+    "Insurance & Healthcare": ["Health Insurance Premium", "Term Life Insurance", "Vehicle Insurance", "Doctor Visits", "Medicines", "Dental / Diagnostic Tests"],
+    "Personal & Lifestyle": ["Clothing & Footwear", "Salon / Grooming", "Gym / Fitness Membership", "Movies / Events", "Hobbies", "Gifts & Festivals"],
+    "Family & Dependents": ["School / Tuition Fees", "Books / Stationery", "Daycare", "Support for Parents"],
+    "Salary Deductions & Taxes": ["Income Tax (TDS)", "Professional Tax (PT)", "EPF Contribution", "NPS Contribution"],
+    "Business & Staff Expenses": ["Employee / Staff Salary", "Freelancer / Contractor Payment", "Office Rent / Expenses", "Other Business Expenses"],
+    "Irregular & Emergency": ["Vacations / Travel", "Electronics / Appliances", "Emergency Fund Transfer", "Legal / Documentation Fees"],
+    "Other": ["Miscellaneous"]
+  };
+
+  const incomeCategories = {
+    "Salary Income": ["Monthly Salary", "Bonus", "Incentive"],
+    "Business Income": ["Business Revenue", "Freelance Income", "Consulting Fees"],
+    "Investment Income": ["Interest Earned", "Dividends", "Rental Income", "Capital Gains"],
+    "Other Income": ["Gift Received", "Refund", "Miscellaneous Income"]
+  };
+
+  let currentType = 'Income';
+  let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+  document.getElementById('dateInput').valueAsDate = new Date();
+
+  function populateMainCategories() {
+    const data = currentType === 'Income' ? incomeCategories : expenseCategories;
+    const mainSelect = document.getElementById('mainCategoryInput');
+    mainSelect.innerHTML = Object.keys(data).map(cat => '<option value="' + cat + '">' + cat + '</option>').join('');
+    updateSubCategories();
+  }
+
+  function updateSubCategories() {
+    const data = currentType === 'Income' ? incomeCategories : expenseCategories;
+    const mainCat = document.getElementById('mainCategoryInput').value;
+    const subSelect = document.getElementById('subCategoryInput');
+    const items = data[mainCat] || [];
+    subSelect.innerHTML = items.map(item => '<option value="' + item + '">' + item + '</option>').join('');
+  }
+
+  function setType(type) {
+    currentType = type;
+    document.getElementById('incomeBtn').className = type === 'Income' ? 'type-btn active-income' : 'type-btn';
+    document.getElementById('expenseBtn').className = type === 'Expense' ? 'type-btn active-expense' : 'type-btn';
+    populateMainCategories();
+  }
+
+  function switchTab(tab) {
+    document.getElementById('addTabContent').style.display = tab === 'add' ? 'block' : 'none';
+    document.getElementById('reportTabContent').style.display = tab === 'report' ? 'block' : 'none';
+    document.getElementById('historyTabContent').style.display = tab === 'history' ? 'block' : 'none';
+
+    document.getElementById('tabAdd').className = tab === 'add' ? 'tab active' : 'tab';
+    document.getElementById('tabReport').className = tab === 'report' ? 'tab active' : 'tab';
+    document.getElementById('tabHistory').className = tab === 'history' ? 'tab active' : 'tab';
+
+    if (tab === 'report') {
+      populateMonthFilter();
+      renderReport();
+    }
+  }
+
+  function addTransaction() {
+    const date = document.getElementById('dateInput').value;
+    const mainCategory = document.getElementById('mainCategoryInput').value;
+    const subCategory = document.getElementById('subCategoryInput').value;
+    const amount = parseFloat(document.getElementById('amountInput').value);
+    const notes = document.getElementById('notesInput').value;
+    const person = document.getElementById('personInput').value || 'Me';
+
+    if (!date || !amount || amount <= 0) {
+      alert('Please enter a valid date and amount!');
+      return;
+    }
+
+    const transaction = {
+      id: Date.now(),
+      date: date,
+      type: currentType,
+      mainCategory: mainCategory,
+      subCategory: subCategory,
+      amount: amount,
+      notes: notes,
+      person: person
+    };
+
+    transactions.unshift(transaction);
+    saveAndRender();
+
+    document.getElementById('amountInput').value = '';
+    document.getElementById('notesInput').value = '';
+    alert('Transaction saved successfully!');
+  }
+
+  function deleteTransaction(id) {
+    if (confirm('Delete this transaction?')) {
+      transactions = transactions.filter(t => t.id !== id);
+      saveAndRender();
+    }
+  }
+
+  function saveAndRender() {
+    localStorage.setItem('transactions', JSON.stringify(transactions));
+    renderAll();
+  }
+
+  function renderAll() {
+    let totalIncome = 0, totalExpense = 0;
+    transactions.forEach(t => {
+      if (t.type === 'Income') totalIncome += t.amount;
+      else totalExpense += t.amount;
+    });
+
+    const balance = totalIncome - totalExpense;
+    document.getElementById('balanceDisplay').textContent = balance.toFixed(2);
+    document.getElementById('balanceDisplay').className = 'balance-amount ' + (balance >= 0 ? 'positive' : 'negative');
+    document.getElementById('totalIncome').textContent = totalIncome.toFixed(2);
+    document.getElementById('totalExpense').textContent = totalExpense.toFixed(2);
+
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const list = document.getElementById('transactionList');
+    if (transactions.length === 0) {
+      list.innerHTML = '<div class="empty-state">No transactions yet. Add your first one! 👆</div>';
+      return;
+    }
+
+    list.innerHTML = transactions.map(t => `
+      <div class="transaction-item">
+        <div class="trans-left">
+          <div class="trans-category">${t.mainCategory}</div>
+          <div class="trans-subcategory">${t.subCategory} ${t.person !== 'Me' ? '• ' + t.person : ''}</div>
+          <div class="trans-notes">${t.notes || ''}</div>
+          <div class="trans-date">${t.date}</div>
+        </div>
+        <div style="display:flex; align-items:center;">
+          <div class="trans-amount ${t.type === 'Income' ? 'positive' : 'negative'}">
+            ${t.type === 'Income' ? '+' : '-'}${t.amount.toFixed(2)}
+          </div>
+          <button class="delete-btn" onclick="deleteTransaction(${t.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function populateMonthFilter() {
+    const monthSet = new Set(transactions.map(t => t.date.slice(0,7)));
+    const monthFilter = document.getElementById('monthFilter');
+    const months = Array.from(monthSet).sort().reverse();
+    monthFilter.innerHTML = '<option value="all">All Time</option>' +
+      months.map(m => '<option value="' + m + '">' + m + '</option>').join('');
+  }
+
+  function renderReport() {
+    const selectedMonth = document.getElementById('monthFilter').value;
+    const selectedType = document.getElementById('typeFilter').value;
+
+    let filtered = transactions.filter(t => t.type === selectedType);
+    if (selectedMonth && selectedMonth !== 'all') {
+      filtered = filtered.filter(t => t.date.slice(0,7) === selectedMonth);
+    }
+
+    const categoryTotals = {};
+    let grandTotal = 0;
+    filtered.forEach(t => {
+      categoryTotals[t.mainCategory] = (categoryTotals[t.mainCategory] || 0) + t.amount;
+      grandTotal += t.amount;
+    });
+
+    const breakdown = document.getElementById('categoryBreakdown');
+    const sortedCats = Object.entries(categoryTotals).sort((a,b) => b[1] - a[1]);
+
+    if (sortedCats.length === 0) {
+      breakdown.innerHTML = '<div class="empty-state">No data for this selection</div>';
+      return;
+    }
+
+    breakdown.innerHTML = sortedCats.map(([cat, amt]) => {
+      const pct = grandTotal > 0 ? (amt / grandTotal * 100).toFixed(1) : 0;
+      return `
+        <div class="cat-bar-item">
+          <div class="cat-bar-header">
+            <span>${cat}</span>
+            <span><strong>${amt.toFixed(2)}</strong> (${pct}%)</span>
+          </div>
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  populateMainCategories();
+  renderAll();
+</script>
+
+</body>
+</html>
